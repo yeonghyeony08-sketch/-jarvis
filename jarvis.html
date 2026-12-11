@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S 홀로데스크</title>
+<meta name="claude:search" content="카메라로 손을 인식해 관절을 그려 주고, 음성 명령을 알아듣는 아이언맨 자비스풍 홀로그램 화면입니다. 물건을 스캔해 두 개를 합치는 체험을 할 수 있습니다. 어두운 청록색 HUD 디자인입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#04101a;--ink:#c9f4ff;--cy:#35e0ff;--dim:#1b5870;--warn:#ffb347;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;padding:8px 14px;font-size:12px;letter-spacing:.12em;color:var(--cy);border-bottom:1px solid var(--dim)}
+#stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;overflow:hidden}
+#box{position:relative;height:100%;max-width:100%;aspect-ratio:4/3}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+video{object-fit:fill;filter:saturate(.7) brightness(.8) hue-rotate(160deg)}
+#hud{position:absolute;inset:0;pointer-events:none}
+#slots{position:absolute;top:10px;left:10px;display:flex;gap:10px;align-items:center}
+.slot{width:76px;text-align:center;font-size:10px}
+.slot i{display:block;width:76px;height:58px;border:1px dashed var(--dim);border-radius:6px;background:#0007 center/cover}
+.slot.on i{border:1px solid var(--cy);box-shadow:0 0 12px var(--cy)}
+.op{font-size:22px;color:var(--cy)}
+#res{width:76px;height:58px;border:1px dashed var(--dim);border-radius:50%;display:grid;place-items:center;font-size:24px;color:var(--cy);overflow:hidden;position:relative;background:#0007}
+#res.done{border:1px solid var(--warn);box-shadow:0 0 22px var(--warn);animation:pulse 1.4s ease-in-out infinite}
+#res img{position:absolute;width:62%;height:100%;object-fit:cover;opacity:.6}
+#res img:first-child{left:0}#res img:last-child{right:0}
+@keyframes pulse{50%{box-shadow:0 0 6px var(--warn)}}
+#say{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:20px;text-shadow:0 0 10px #000,0 0 14px var(--cy);padding:0 12px;min-height:30px}
+#status{position:absolute;right:10px;top:10px;font-size:11px;text-align:right;color:var(--cy);text-shadow:0 0 6px #000;max-width:46%}
+#ring{position:absolute;right:12px;bottom:60px;width:56px;height:56px;border-radius:50%;border:2px solid var(--dim)}
+#ring.on{border-color:var(--cy);box-shadow:0 0 16px var(--cy);animation:pulse2 1.2s ease-in-out infinite}
+@keyframes pulse2{50%{transform:scale(1.18)}}
+nav{display:flex;justify-content:center;gap:12px;padding:10px;border-top:1px solid var(--dim)}
+nav button{width:62px;height:62px;border-radius:50%;border:1.5px solid var(--cy);background:#0a2a3a;color:var(--ink);font-size:12px;font-family:inherit;box-shadow:0 0 10px #35e0ff44}
+nav button:active,nav button.act{background:var(--cy);color:#012}
+#start{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px}
+#start h1{margin:0;font-size:26px;font-weight:300;letter-spacing:.3em;color:var(--cy)}
+#start p{margin:0;max-width:30em;line-height:1.6;color:#8fc4d6;font-size:14px}
+#go{padding:14px 34px;border-radius:30px;border:1.5px solid var(--cy);background:transparent;color:var(--cy);font-size:16px;font-family:inherit}
+@media (prefers-reduced-motion:reduce){#res.done,#ring.on{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><span>J.A.R.V.I.S · 홀로데스크</span><span id="clk">--:--</span></header>
+<div id="stage"><div id="box">
+<video id="v" playsinline muted></video><canvas id="c"></canvas>
+<div id="hud">
+<div id="slots">
+<div class="slot" id="s1"><i></i>물건 1</div><span class="op">+</span>
+<div class="slot" id="s2"><i></i>물건 2</div><span class="op">=</span>
+<div id="res">?</div></div>
+<div id="status">카메라 대기 중</div>
+<div id="ring"></div>
+<div id="say">“자비스, 스캔해” 라고 말해 보세요</div>
+</div></div></div>
+<nav>
+<button id="bScan">스캔</button><button id="bFuse">합치기</button><button id="bReset">초기화</button><button id="bMic">음성</button>
+</nav>
+</div>
+<div id="start">
+<h1>J.A.R.V.I.S</h1>
+<p>카메라와 마이크를 켜고, 손을 비추면 관절이 잡히고 말로 명령할 수 있어요.<br>물건을 들고 “스캔해”를 두 번 말한 뒤 “합쳐” 라고 해 보세요.</p>
+<button id="go">시작하기</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id);
+const v=$('v'),c=$('c'),x=c.getContext('2d');
+const say=t=>{$('say').textContent=t};
+const st=t=>{$('status').textContent=t};
+const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';speechSynthesis.speak(u)}catch(e){}};
+const talk=t=>{say(t);speak(t)};
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+let shots=[],handsSeen=0,pinchLatch=0;
+
+setInterval(()=>{$('clk').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})},1000);
+
+function draw(r){
+  c.width=v.videoWidth||640;c.height=v.videoHeight||480;
+  x.clearRect(0,0,c.width,c.height);
+  const hs=r.multiHandLandmarks||[];handsSeen=hs.length;
+  st(hs.length?`손 ${hs.length}개 인식 중`:'손을 카메라에 비춰 보세요');
+  hs.forEach(h=>{
+    const P=h.map(p=>[p.x*c.width,p.y*c.height]);
+    x.strokeStyle='#35e0ff';x.lineWidth=2;x.shadowColor='#35e0ff';x.shadowBlur=8;
+    BONES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P[a]);x.lineTo(...P[b]);x.stroke()});
+    P.forEach((p,i)=>{x.fillStyle=[4,8,12,16,20].includes(i)?'#fff':'#35e0ff';x.beginPath();x.arc(p[0],p[1],[4,8,12,16,20].includes(i)?5:3,0,7);x.fill()});
+    const d=Math.hypot(P[4][0]-P[8][0],P[4][1]-P[8][1]),span=Math.hypot(P[0][0]-P[9][0],P[0][1]-P[9][1]);
+    if(d<span*.28){
+      const mx=(P[4][0]+P[8][0])/2,my=(P[4][1]+P[8][1])/2;
+      x.strokeStyle='#ffb347';x.shadowColor='#ffb347';x.beginPath();x.arc(mx,my,22,0,7);x.stroke();
+      if(Date.now()-pinchLatch>2500){pinchLatch=Date.now();scan()}
+    }
+  });
+  if(handsSeen==2){const [a,b]=[hs[0][9],hs[1][9]];const g=Math.hypot(a.x-b.x,a.y-b.y);
+    if(g<.12&&shots.length==2&&Date.now()-pinchLatch>2500){pinchLatch=Date.now();fuse()}}
+}
+
+function scan(){
+  if(shots.length>=2){talk('이미 두 개를 스캔했어요. 합치거나 초기화하세요');return}
+  const o=document.createElement('canvas');o.width=160;o.height=120;
+  const w=v.videoWidth||640,h=v.videoHeight||480;
+  o.getContext('2d').drawImage(v,w*.2,h*.2,w*.6,h*.6,0,0,160,120);
+  const u=o.toDataURL('image/jpeg',.7);shots.push(u);
+  const s=$('s'+shots.length);s.classList.add('on');s.querySelector('i').style.backgroundImage=`url(${u})`;
+  talk(`스캔 ${shots.length} 완료`);
+}
+function fuse(){
+  if(shots.length<2){talk('먼저 물건 두 개를 스캔해 주세요');return}
+  const r=$('res');r.innerHTML=`<img src="${shots[0]}" alt=""><img src="${shots[1]}" alt="">`;
+  r.classList.add('done');talk('합성 완료');
+}
+function reset(){
+  shots=[];[1,2].forEach(n=>{const s=$('s'+n);s.classList.remove('on');s.querySelector('i').style.backgroundImage=''});
+  const r=$('res');r.classList.remove('done');r.textContent='?';talk('초기화했어요');
+}
+function cmd(t){
+  say('“'+t+'”');
+  if(/스캔|찍어|인식해/.test(t))scan();
+  else if(/합쳐|합성|퓨전/.test(t))fuse();
+  else if(/초기화|리셋|처음/.test(t))reset();
+  else if(/시간|몇 시/.test(t))talk(new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})+'이에요');
+  else if(/안녕|자비스/.test(t))talk('네, 듣고 있어요');
+  else talk('“'+t+'” 라고 들었어요');
+}
+
+let rec=null,listening=false;
+function mic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){say('이 브라우저는 음성 인식을 지원하지 않아요');return}
+  if(listening){listening=false;rec&&rec.stop();$('ring').classList.remove('on');$('bMic').classList.remove('act');return}
+  rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=false;
+  rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t)cmd(t)};
+  rec.onerror=e=>{if(e.error==='not-allowed'){listening=false;say('마이크 권한을 허용해 주세요');$('ring').classList.remove('on')}};
+  rec.onend=()=>{if(listening)try{rec.start()}catch(e){}};
+  listening=true;try{rec.start()}catch(e){}
+  $('ring').classList.add('on');$('bMic').classList.add('act');say('듣고 있어요…');
+}
+
+async function start(){
+  $('start').remove();
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});
+    v.srcObject=s;await v.play();
+  }catch(e){st('카메라를 켤 수 없어요. 권한을 확인해 주세요');return}
+  $('box').style.aspectRatio=(v.videoWidth||4)+'/'+(v.videoHeight||3);
+  if(typeof Hands==='undefined'){st('손 인식 모델을 불러오지 못했어요 (음성·스캔은 사용 가능)');return}
+  try{
+    const hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    hands.onResults(draw);
+    st('손 인식 모델 불러오는 중…');
+    const loop=async()=>{try{await hands.send({image:v})}catch(e){st('손 인식을 사용할 수 없어요 (음성·스캔은 사용 가능)');return}requestAnimationFrame(loop)};
+    loop();
+  }catch(e){st('손 인식을 시작하지 못했어요 (음성·스캔은 사용 가능)')}
+  mic();
+}
+$('go').onclick=start;$('bScan').onclick=scan;$('bFuse').onclick=fuse;$('bReset').onclick=reset;$('bMic').onclick=mic;
+</script>
+</body>
+</html>
