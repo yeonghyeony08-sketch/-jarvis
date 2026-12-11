@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#04101a;--ink:#d3f6ff;--cy:#35e0ff;--dim:#1b5870;--card:#08202e;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden}
+#main{height:100%;display:grid;grid-template-columns:1fr 340px;gap:14px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+@media (max-aspect-ratio:1/1){#main{grid-template-columns:1fr;grid-template-rows:42% 1fr}}
+#orbWrap{border:1px solid var(--dim);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;position:relative;min-height:0}
+#orbWrap small{position:absolute;top:12px;left:18px;color:var(--cy);letter-spacing:.15em;font-size:12px}
+#orb{width:min(46vmin,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9bf0ff,#1aa7cc 45%,#073548 80%);box-shadow:0 0 40px #35e0ff66,inset 0 0 40px #0008;transition:.3s}
+#orb.listen{animation:br 1.6s ease-in-out infinite}
+#orb.think{animation:spin 1.2s linear infinite;filter:hue-rotate(40deg)}
+#orb.speak{animation:br .5s ease-in-out infinite;filter:brightness(1.25)}
+@keyframes br{50%{transform:scale(1.07)}}
+@keyframes spin{50%{transform:scale(.94)}}
+#olab{font-size:15px;color:#8fc4d6}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--dim);border-radius:16px;padding:12px 14px}
+#date{text-align:right}#date b{font-size:22px;font-weight:500;color:var(--cy)}#date div{font-size:13px;color:#8fc4d6}
+#chat{flex:1;overflow-y:auto;font-size:14px;line-height:1.5;min-height:0}
+.m{margin:0 0 8px}.m.me{color:#8fc4d6;text-align:right}
+#inrow{display:flex;gap:8px}
+#txt{flex:1;min-width:0;background:#02121c;border:1px solid var(--dim);border-radius:12px;color:var(--ink);padding:10px;font-size:16px;font-family:inherit}
+.btn{border:1px solid var(--cy);background:#0a2a3a;color:var(--ink);border-radius:12px;padding:0 14px;font-size:15px;font-family:inherit}
+#wx b{font-size:30px;font-weight:400;color:var(--cy)}#wx span{font-size:12px;color:#8fc4d6;margin-left:8px}
+#hrs{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;text-align:center;color:#8fc4d6}
+#holo{position:fixed;inset:0;z-index:10;background:#02080e;opacity:0;pointer-events:none;transition:opacity .35s;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#holo.on{opacity:1}
+#hbox{position:relative;height:100%;max-width:100%;aspect-ratio:4/3;transform-origin:center;will-change:transform}
+#hbox video,#hbox canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+#hbox video{filter:saturate(.6) brightness(.75) hue-rotate(160deg)}
+.hp{position:absolute;top:calc(14px + env(safe-area-inset-top));padding:8px 14px;border:1px solid var(--cy);border-radius:12px;background:#02121cb0;font-size:13px;color:var(--cy)}
+#hl{left:14px}#hr{right:14px}#hz{top:auto;bottom:90px;left:50%;transform:translateX(-50%)}
+#hdesc{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:12px;background:#02121ccc;font-size:16px;text-align:center;min-height:44px}
+#setup{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
+#setup h1{margin:0;font-weight:300;letter-spacing:.3em;color:var(--cy)}
+#setup p{margin:0;max-width:30em;color:#8fc4d6;font-size:14px;line-height:1.6}
+#setup input{width:min(420px,90vw)}
+@media (prefers-reduced-motion:reduce){#orb{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="orbWrap"><small>J.A.R.V.I.S</small><div id="orb"></div><div id="olab">대기 중</div></div>
+  <div id="side">
+    <div class="card" id="date"><b id="d1">--</b><div id="d2">--</div></div>
+    <div class="card" id="chat"></div>
+    <div id="inrow"><input id="txt" placeholder="키보드로 물어보기" autocomplete="off"><button class="btn" id="eye" title="카메라로 보기">보기</button><button class="btn" id="send">전송</button></div>
+    <div class="card" id="wx"><b>--°C</b><span>날씨 불러오는 중</span><div id="hrs"></div></div>
+  </div>
+</div>
+<div id="holo">
+  <div id="hbox"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+  <div class="hp" id="hl">왼쪽 손 · —</div><div class="hp" id="hr">오른쪽 손 · —</div><div class="hp" id="hz">확대 ×1.0</div>
+  <div id="hdesc">두 손을 벌리면 확대, 좁히면 축소돼요</div>
+</div>
+<div id="setup">
+  <h1>J.A.R.V.I.S</h1>
+  <p>Google Gemini API 키를 한 번 입력하면 이 기기에만 저장돼요. 카메라와 마이크도 허용해 주세요.</p>
+  <input id="key" class="btn" type="password" placeholder="AIza..." style="padding:14px;text-align:center">
+  <button class="btn" id="go" style="padding:14px 40px">시작하기</button>
+  <p id="err" style="color:#ffb347"></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id);
+const v=$('v'),cv=$('c'),x=cv.getContext('2d');
+const SYS='너는 아이언맨의 자비스 같은 한국어 음성 비서야. 대답은 1~3문장으로 짧고 자연스럽게, 마크다운 없이 말하듯이 해. 이미지가 주어지면 사용자가 손에 든 사물이나 앞에 보이는 것을 쉽게 설명해줘.';
+let KEY='',hist=[],lastHand=0,zs=1,listening=false,speaking=false,rec=null,busy=false;
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const orb=m=>{$('orb').className=m||'';$('olab').textContent={listen:'듣는 중',think:'생각 중',speak:'말하는 중'}[m]||'대기 중'};
+
+function tick(){const n=new Date(),w='일월화수목금토'[n.getDay()];
+  $('d1').textContent=n.getFullYear()+'/'+(n.getMonth()+1)+'/'+n.getDate();
+  $('d2').textContent=w+'요일 '+n.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
+setInterval(tick,1000);tick();
+
+let forceUntil=0,manualZ=1,WX=null,askId=0;
+async function weather(){
+  const go=async(la,lo,note)=>{try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m&hourly=temperature_2m&timezone=auto&forecast_days=2`);
+    const j=await r.json();const t=j.current.time;let i=j.hourly.time.findIndex(s=>s>=t.slice(0,13));if(i<0)i=0;
+    WX={t:Math.round(j.current.temperature_2m),note,h:[1,2,3,4,5].map(k=>[j.hourly.time[i+k].slice(11,13),Math.round(j.hourly.temperature_2m[i+k])])};
+    $('wx').innerHTML=`<b>${WX.t}°C</b><span>${note}</span><div id="hrs">`+WX.h.map(a=>`<div>${a[0]}시<br>${a[1]}°</div>`).join('')+'</div>';
+  }catch(e){}};
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>go(p.coords.latitude,p.coords.longitude,'현재 위치'),()=>go(37.57,126.98,'서울 기준'),{timeout:6000});
+  else go(37.57,126.98,'서울 기준');
+}
+function addMsg(who,t){const d=document.createElement('div');d.className='m '+who;d.textContent=(who=='me'?'':'자비스: ')+t;const c=$('chat');c.appendChild(d);c.scrollTop=c.scrollHeight;if(who=='ai')$('hdesc').textContent=t;return d}
+function setAi(el,t){el.textContent='자비스: '+t;$('chat').scrollTop=1e6;$('hdesc').textContent=t}
+
+const sp={pending:0,done:true,id:0};
+function resumeMic(){speaking=false;orb(listening?'listen':'');if(listening)startRec()}
+function queueSpeak(t){
+  const id=sp.id;const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.1;
+  sp.pending++;
+  if(!speaking){speaking=true;orb('speak');if(rec)try{rec.stop()}catch(e){}}
+  const end=()=>{if(id!==sp.id)return;sp.pending--;if(sp.pending<=0&&sp.done)resumeMic()};
+  u.onend=end;u.onerror=end;
+  try{speechSynthesis.speak(u)}catch(e){end()}
+}
+function stopSpeak(){sp.id++;sp.pending=0;sp.done=true;try{speechSynthesis.cancel()}catch(e){}}
+function speak(t){stopSpeak();queueSpeak(t)}
+function talk(t){addMsg('ai',t);speak(t)}
+
+function frame(){const o=document.createElement('canvas');o.width=640;o.height=480;o.getContext('2d').drawImage(v,0,0,640,480);return o.toDataURL('image/jpeg',.7).split(',')[1]}
+
+function ctx(){const n=new Date();let s='\n현재 시각: '+n.toLocaleString('ko-KR')+'.';
+  if(WX)s+=` 현재 기온 ${WX.t}도(${WX.note}), 앞으로 시간별 기온: `+WX.h.map(a=>a[0]+'시 '+a[1]+'도').join(', ')+'.';
+  return s}
+
+function local(t){
+  const showHolo=()=>{if(Date.now()-lastHand>1500&&forceUntil<Date.now())forceUntil=Infinity};
+  if(/(홀로.*(꺼|닫|끄))|닫아|종료|그만/.test(t)){forceUntil=0;lastHand=0;talk('홀로데스크를 닫았어요');return true}
+  if(/확대|크게|키워/.test(t)){showHolo();manualZ=Math.min(2.4,manualZ+.4);talk('확대했어요');return true}
+  if(/축소|작게|줄여/.test(t)){showHolo();manualZ=Math.max(.7,manualZ-.4);talk('축소했어요');return true}
+  if(/원래|기본 크기|리셋/.test(t)){manualZ=1;talk('원래 크기로 돌렸어요');return true}
+  if(/홀로|카메라 켜/.test(t)){forceUntil=Infinity;talk('홀로데스크를 켰어요');return true}
+  const n=new Date();
+  if(/몇 시|지금 시간|현재 시간/.test(t)){const h=n.getHours();talk(`지금은 ${h<12?'오전':'오후'} ${h%12||12}시 ${n.getMinutes()}분이에요`);return true}
+  if(/며칠|날짜|무슨 요일|오늘 요일/.test(t)){talk(`오늘은 ${n.getFullYear()}년 ${n.getMonth()+1}월 ${n.getDate()}일 ${'일월화수목금토'[n.getDay()]}요일이에요`);return true}
+  if(WX&&/날씨|기온|온도|춥|더워|추워|따뜻/.test(t)){talk(`현재 ${WX.t}도예요. ${WX.h[0][0]}시에는 ${WX.h[0][1]}도, ${WX.h[4][0]}시에는 ${WX.h[4][1]}도로 예상돼요`);return true}
+  return false}
+
+let okModel=null,cands=null;
+async function models(){
+  if(cands)return cands;cands=['gemini-flash-latest'];
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+KEY);const j=await r.json();
+    const f=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/.test(m.name)&&!/image|tts|live|audio|lite|embed|thinking|exp|preview/.test(m.name)).map(m=>m.name.replace('models/',''));
+    f.sort().reverse();cands=cands.concat(f.slice(0,4));}catch(e){}
+  return cands;
+}
+async function readSSE(r,on){
+  const rd=r.body.getReader(),dec=new TextDecoder();let b='';
+  for(;;){const {done,value}=await rd.read();if(done)break;b+=dec.decode(value,{stream:true});
+    let i;while((i=b.indexOf('\n'))>=0){const line=b.slice(0,i).trim();b=b.slice(i+1);
+      if(line.startsWith('data:')){try{const j=JSON.parse(line.slice(5));const ps=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+        if(ps)ps.forEach(p=>{if(p.text&&!p.thought)on(p.text)})}catch(e){}}}}
+}
+async function streamGen(contents,on){
+  const list=okModel?[okModel]:await models();let err='';
+  for(const m of list){
+    for(const think of [true,false]){
+      const cfg={maxOutputTokens:600};if(think)cfg.thinkingConfig={thinkingBudget:0};
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${KEY}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:SYS+ctx()}]},contents,generationConfig:cfg})});
+      if(r.ok){okModel=m;await readSSE(r,on);return}
+      const j=await r.json().catch(()=>({}));err=(j.error&&j.error.message)||String(r.status);
+      if(r.status===429)throw new Error('무료 사용 한도에 걸렸어요. 잠시 후 다시 해보세요');
+      if(r.status===400&&think&&/think/i.test(err))continue;
+      if(r.status===400)throw new Error('키가 올바르지 않거나 요청이 잘못됐어요 ('+err.slice(0,60)+')');
+      break;
+    }
+  }
+  okModel=null;throw new Error(err.slice(0,80));
+}
+function lastBreak(s){for(let i=s.length-1;i>=0;i--){const c=s[i];if('!?。\n'.includes(c)||(c==='.'&&!/\d/.test(s[i-1]||'')))return i}return -1}
+
+async function ask(text,img){
+  if(busy)return;const my=++askId;busy=true;addMsg('me',text);orb('think');
+  stopSpeak();sp.done=false;
+  const el=addMsg('ai','…');let full='',buf='';
+  const contents=hist.slice(-10).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  const parts=[];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:frame()}});parts.push({text});
+  contents.push({role:'user',parts});
+  try{
+    await streamGen(contents,c=>{
+      if(my!==askId)throw new Error('cancel');
+      full+=c;buf+=c;setAi(el,full);
+      const i=lastBreak(buf);if(i>=0){queueSpeak(buf.slice(0,i+1));buf=buf.slice(i+1)}
+    });
+    if(my!==askId)return;
+    busy=false;
+    if(!full.trim()){full='잘 모르겠어요';buf=full}
+    setAi(el,full.trim());hist.push({role:'user',content:text},{role:'assistant',content:full.trim()});
+    sp.done=true;if(buf.trim())queueSpeak(buf);
+    if(sp.pending<=0)resumeMic();
+  }catch(e){
+    if(my!==askId)return;
+    busy=false;setAi(el,'오류: '+e.message);sp.done=true;if(sp.pending<=0)resumeMic();
+  }
+}
+const wantsEye=t=>/사물|물건|카메라|뭐가 보|(이거|이것|이게|손에|앞에|들고).*(뭐|뭘|무엇|설명|알려|무슨)/.test(t);
+function handle(t){
+  if(local(t)){addMsg('me',t);return}
+  const eye=wantsEye(t);if(eye&&forceUntil<Date.now()+15000)forceUntil=Date.now()+15000;
+  ask(t,eye);
+}
+
+function startRec(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){addMsg('ai','이 브라우저는 음성 인식을 지원하지 않아요. 키보드로 물어보세요.');return}
+  if(!rec){rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=false;
+    rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t&&!speaking)handle(t)};
+    rec.onerror=e=>{if(e.error==='not-allowed'){listening=false;orb();addMsg('ai','마이크 권한을 허용해 주세요')}};
+    rec.onend=()=>{if(listening&&!speaking&&!busy)try{rec.start()}catch(e){}}}
+  try{rec.start()}catch(e){}
+  if(!speaking&&!busy)orb('listen');
+}
+$('orb').onclick=()=>{if(speaking||busy){askId++;stopSpeak();busy=false;resumeMic();return}listening=!listening;if(listening)startRec();else{try{rec.stop()}catch(e){}orb()}};
+$('send').onclick=()=>{const t=$('txt').value.trim();if(t){$('txt').value='';handle(t)}};
+$('txt').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+$('eye').onclick=()=>ask('지금 카메라에 보이는 것을 설명해줘.',true);
+
+function pose(h){const d=(a,b)=>Math.hypot(h[a].x-h[b].x,h[a].y-h[b].y);
+  if(d(4,8)<d(0,9)*.3)return '핀치';
+  const n=[[8,6],[12,10],[16,14],[20,18]].filter(([t,p])=>d(t,0)>d(p,0)*1.05).length;
+  return n>=3?'펴짐':n==0?'주먹':'일부'}
+
+function onHands(r){
+  const w=v.videoWidth||640,h=v.videoHeight||480;cv.width=w;cv.height=h;x.clearRect(0,0,w,h);
+  const hs=(r.multiHandLandmarks||[]).slice().sort((a,b)=>(1-a[0].x)-(1-b[0].x));
+  if(hs.length)lastHand=Date.now();
+  x.lineWidth=2;x.shadowColor='#35e0ff';x.shadowBlur=8;
+  hs.forEach(m=>{const P=m.map(p=>[p.x*w,p.y*h]);x.strokeStyle='#35e0ff';
+    BONES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P[a]);x.lineTo(...P[b]);x.stroke()});
+    P.forEach((p,i)=>{x.fillStyle=[4,8,12,16,20].includes(i)?'#fff':'#35e0ff';x.beginPath();x.arc(p[0],p[1],[4,8,12,16,20].includes(i)?5:3,0,7);x.fill()})});
+  let z=manualZ;
+  if(hs.length==2){const d=Math.hypot(hs[0][9].x-hs[1][9].x,hs[0][9].y-hs[1][9].y);z=Math.min(2.4,Math.max(.7,.5+d*2.5))}
+  zs+=(z-zs)*.2;$('hbox').style.transform=`scale(${zs.toFixed(3)})`;$('hz').textContent='확대 ×'+zs.toFixed(1);
+  if(hs.length==2){$('hl').textContent='왼쪽 손 · '+pose(hs[0]);$('hr').textContent='오른쪽 손 · '+pose(hs[1])}
+  else if(hs.length==1){const left=(1-hs[0][0].x)<.5;$('hl').textContent='왼쪽 손 · '+(left?pose(hs[0]):'—');$('hr').textContent='오른쪽 손 · '+(left?'—':pose(hs[0]))}
+  else{$('hl').textContent='왼쪽 손 · —';$('hr').textContent='오른쪽 손 · —'}
+}
+setInterval(()=>$('holo').classList.toggle('on',Date.now()-lastHand<1500||Date.now()<forceUntil),200);
+
+async function start(){
+  KEY=$('key').value.trim()||localStorage.getItem('jk')||'';
+  if(!KEY){$('err').textContent='API 키를 입력해 주세요';return}
+  try{localStorage.setItem('jk',KEY)}catch(e){}
+  $('setup').remove();weather();
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});v.srcObject=s;await v.play()}
+  catch(e){addMsg('ai','카메라를 켤 수 없어요. 권한을 확인해 주세요. 음성과 키보드 대화는 가능해요.')}
+  $('hbox').style.aspectRatio=(v.videoWidth||4)+'/'+(v.videoHeight||3);
+  if(typeof Hands!=='undefined'&&v.srcObject){
+    const hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    hands.onResults(onHands);
+    const loop=async()=>{try{await hands.send({image:v})}catch(e){return}requestAnimationFrame(loop)};loop();
+  }
+  listening=true;startRec();addMsg('ai','준비됐어요. “홀로데스크 켜줘”, “확대”, “닫아”, “이거 뭐야?”라고 말해 보세요. 큰 원을 누르면 말을 멈춰요.');
+}
+try{const k=localStorage.getItem('jk');if(k)$('key').value=k}catch(e){}
+$('go').onclick=start;
+</script>
+</body>
+</html>
