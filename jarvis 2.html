@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#04101a;--ink:#d3f6ff;--cy:#35e0ff;--dim:#1b5870;--card:#08202e;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden}
+#main{height:100%;display:grid;grid-template-columns:1fr 340px;gap:14px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+@media (max-aspect-ratio:1/1){#main{grid-template-columns:1fr;grid-template-rows:42% 1fr}}
+#orbWrap{border:1px solid var(--dim);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;position:relative;min-height:0}
+#orbWrap small{position:absolute;top:12px;left:18px;color:var(--cy);letter-spacing:.15em;font-size:12px}
+#orb{width:min(46vmin,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9bf0ff,#1aa7cc 45%,#073548 80%);box-shadow:0 0 40px #35e0ff66,inset 0 0 40px #0008;transition:.3s}
+#orb.listen{animation:br 1.6s ease-in-out infinite}
+#orb.think{animation:spin 1.2s linear infinite;filter:hue-rotate(40deg)}
+#orb.speak{animation:br .5s ease-in-out infinite;filter:brightness(1.25)}
+@keyframes br{50%{transform:scale(1.07)}}
+@keyframes spin{50%{transform:scale(.94)}}
+#olab{font-size:15px;color:#8fc4d6}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--dim);border-radius:16px;padding:12px 14px}
+#date{text-align:right}#date b{font-size:22px;font-weight:500;color:var(--cy)}#date div{font-size:13px;color:#8fc4d6}
+#chat{flex:1;overflow-y:auto;font-size:14px;line-height:1.5;min-height:0}
+.m{margin:0 0 8px}.m.me{color:#8fc4d6;text-align:right}
+#inrow{display:flex;gap:8px}
+#txt{flex:1;min-width:0;background:#02121c;border:1px solid var(--dim);border-radius:12px;color:var(--ink);padding:10px;font-size:16px;font-family:inherit}
+.btn{border:1px solid var(--cy);background:#0a2a3a;color:var(--ink);border-radius:12px;padding:0 14px;font-size:15px;font-family:inherit}
+#wx b{font-size:30px;font-weight:400;color:var(--cy)}#wx span{font-size:12px;color:#8fc4d6;margin-left:8px}
+#hrs{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;text-align:center;color:#8fc4d6}
+#holo{position:fixed;inset:0;z-index:10;background:#02080e;opacity:0;pointer-events:none;transition:opacity .35s;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#holo.on{opacity:1}
+#hbox{position:relative;height:100%;max-width:100%;aspect-ratio:4/3;transform-origin:center;will-change:transform}
+#hbox video,#hbox canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+#hbox video{filter:saturate(.6) brightness(.75) hue-rotate(160deg)}
+.hp{position:absolute;top:calc(14px + env(safe-area-inset-top));padding:8px 14px;border:1px solid var(--cy);border-radius:12px;background:#02121cb0;font-size:13px;color:var(--cy)}
+#hl{left:14px}#hr{right:14px}#hz{top:auto;bottom:90px;left:50%;transform:translateX(-50%)}
+#hdesc{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:12px;background:#02121ccc;font-size:16px;text-align:center;min-height:44px}
+#setup{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
+#setup h1{margin:0;font-weight:300;letter-spacing:.3em;color:var(--cy)}
+#setup p{margin:0;max-width:30em;color:#8fc4d6;font-size:14px;line-height:1.6}
+#setup input{width:min(420px,90vw)}
+@media (prefers-reduced-motion:reduce){#orb{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="orbWrap"><small>J.A.R.V.I.S</small><div id="orb"></div><div id="olab">대기 중</div></div>
+  <div id="side">
+    <div class="card" id="date"><b id="d1">--</b><div id="d2">--</div></div>
+    <div class="card" id="chat"></div>
+    <div id="inrow"><input id="txt" placeholder="키보드로 물어보기" autocomplete="off"><button class="btn" id="eye" title="카메라로 보기">보기</button><button class="btn" id="send">전송</button></div>
+    <div class="card" id="wx"><b>--°C</b><span>날씨 불러오는 중</span><div id="hrs"></div></div>
+  </div>
+</div>
+<div id="holo">
+  <div id="hbox"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+  <div class="hp" id="hl">왼쪽 손 · —</div><div class="hp" id="hr">오른쪽 손 · —</div><div class="hp" id="hz">확대 ×1.0</div>
+  <div id="hdesc">두 손을 벌리면 확대, 좁히면 축소돼요</div>
+</div>
+<div id="setup">
+  <h1>J.A.R.V.I.S</h1>
+  <p>Anthropic API 키를 한 번 입력하면 이 기기에만 저장돼요. 카메라와 마이크도 허용해 주세요.</p>
+  <input id="key" class="btn" type="password" placeholder="sk-ant-..." style="padding:14px;text-align:center">
+  <button class="btn" id="go" style="padding:14px 40px">시작하기</button>
+  <p id="err" style="color:#ffb347"></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id);
+const v=$('v'),cv=$('c'),x=cv.getContext('2d');
+const MODEL='claude-haiku-5-5';
+const SYS='너는 아이언맨의 자비스 같은 한국어 음성 비서야. 대답은 1~3문장으로 짧고 자연스럽게, 마크다운 없이 말하듯이 해. 이미지가 주어지면 사용자가 손에 든 사물이나 앞에 보이는 것을 쉽게 설명해줘.';
+let KEY='',hist=[],lastHand=0,zs=1,listening=false,speaking=false,rec=null,busy=false;
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const orb=m=>{$('orb').className=m||'';$('olab').textContent={listen:'듣는 중',think:'생각 중',speak:'말하는 중'}[m]||'대기 중'};
+
+function tick(){const n=new Date(),w='일월화수목금토'[n.getDay()];
+  $('d1').textContent=n.getFullYear()+'/'+(n.getMonth()+1)+'/'+n.getDate();
+  $('d2').textContent=w+'요일 '+n.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
+setInterval(tick,1000);tick();
+
+async function weather(){
+  const go=async(la,lo,note)=>{try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m&hourly=temperature_2m&timezone=auto&forecast_days=2`);
+    const j=await r.json();const t=j.current.time;let i=j.hourly.time.findIndex(s=>s>=t.slice(0,13));if(i<0)i=0;
+    $('wx').innerHTML=`<b>${Math.round(j.current.temperature_2m)}°C</b><span>${note}</span><div id="hrs">`+
+      [1,2,3,4,5].map(k=>`<div>${j.hourly.time[i+k].slice(11,13)}시<br>${Math.round(j.hourly.temperature_2m[i+k])}°</div>`).join('')+'</div>';
+  }catch(e){}};
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>go(p.coords.latitude,p.coords.longitude,'현재 위치'),()=>go(37.57,126.98,'서울 기준'),{timeout:6000});
+  else go(37.57,126.98,'서울 기준');
+}
+
+function addMsg(who,t){const d=document.createElement('div');d.className='m '+who;d.textContent=(who=='me'?'':'자비스: ')+t;const c=$('chat');c.appendChild(d);c.scrollTop=c.scrollHeight;if(who=='ai')$('hdesc').textContent=t}
+
+function speak(t,done){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';
+    speaking=true;orb('speak');if(rec)try{rec.stop()}catch(e){}
+    const end=()=>{speaking=false;orb(listening?'listen':'');if(listening)startRec();done&&done()};
+    u.onend=end;u.onerror=end;speechSynthesis.speak(u);
+  }catch(e){done&&done()}
+}
+
+function frame(){const o=document.createElement('canvas');o.width=640;o.height=480;o.getContext('2d').drawImage(v,0,0,640,480);return o.toDataURL('image/jpeg',.7).split(',')[1]}
+
+async function ask(text,img){
+  if(busy)return;busy=true;addMsg('me',text);orb('think');
+  const msgs=hist.slice(-10).map(m=>({...m}));
+  msgs.push({role:'user',content:img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:frame()}},{type:'text',text}]:text});
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:400,system:SYS,messages:msgs})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
+    const a=j.content.map(b=>b.text||'').join('').trim();
+    hist.push({role:'user',content:text},{role:'assistant',content:a});
+    addMsg('ai',a);busy=false;speak(a);
+  }catch(e){busy=false;orb(listening?'listen':'');addMsg('ai','오류: '+e.message)}
+}
+const wantsEye=t=>/사물|물건|카메라|(이거|이것|이게|손에|앞에|들고).*(뭐|뭘|무엇|설명|알려|무슨)/.test(t);
+const handle=t=>ask(t,wantsEye(t));
+
+function startRec(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){addMsg('ai','이 브라우저는 음성 인식을 지원하지 않아요. 키보드로 물어보세요.');return}
+  if(!rec){rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=false;
+    rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t&&!speaking)handle(t)};
+    rec.onerror=e=>{if(e.error==='not-allowed'){listening=false;orb();addMsg('ai','마이크 권한을 허용해 주세요')}};
+    rec.onend=()=>{if(listening&&!speaking&&!busy)try{rec.start()}catch(e){}}}
+  try{rec.start()}catch(e){}
+  if(!speaking&&!busy)orb('listen');
+}
+$('orb').onclick=()=>{listening=!listening;if(listening)startRec();else{try{rec.stop()}catch(e){}orb()}};
+$('send').onclick=()=>{const t=$('txt').value.trim();if(t){$('txt').value='';handle(t)}};
+$('txt').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+$('eye').onclick=()=>ask('지금 카메라에 보이는 것을 설명해줘.',true);
+
+function pose(h){const d=(a,b)=>Math.hypot(h[a].x-h[b].x,h[a].y-h[b].y);
+  if(d(4,8)<d(0,9)*.3)return '핀치';
+  const n=[[8,6],[12,10],[16,14],[20,18]].filter(([t,p])=>d(t,0)>d(p,0)*1.05).length;
+  return n>=3?'펴짐':n==0?'주먹':'일부'}
+
+function onHands(r){
+  const w=v.videoWidth||640,h=v.videoHeight||480;cv.width=w;cv.height=h;x.clearRect(0,0,w,h);
+  const hs=(r.multiHandLandmarks||[]).slice().sort((a,b)=>(1-a[0].x)-(1-b[0].x));
+  if(hs.length)lastHand=Date.now();
+  x.lineWidth=2;x.shadowColor='#35e0ff';x.shadowBlur=8;
+  hs.forEach(m=>{const P=m.map(p=>[p.x*w,p.y*h]);x.strokeStyle='#35e0ff';
+    BONES.forEach(([a,b])=>{x.beginPath();x.moveTo(...P[a]);x.lineTo(...P[b]);x.stroke()});
+    P.forEach((p,i)=>{x.fillStyle=[4,8,12,16,20].includes(i)?'#fff':'#35e0ff';x.beginPath();x.arc(p[0],p[1],[4,8,12,16,20].includes(i)?5:3,0,7);x.fill()})});
+  let z=1;
+  if(hs.length==2){const d=Math.hypot(hs[0][9].x-hs[1][9].x,hs[0][9].y-hs[1][9].y);z=Math.min(2.4,Math.max(.7,.5+d*2.5))}
+  zs+=(z-zs)*.2;$('hbox').style.transform=`scale(${zs.toFixed(3)})`;$('hz').textContent='확대 ×'+zs.toFixed(1);
+  if(hs.length==2){$('hl').textContent='왼쪽 손 · '+pose(hs[0]);$('hr').textContent='오른쪽 손 · '+pose(hs[1])}
+  else if(hs.length==1){const left=(1-hs[0][0].x)<.5;$('hl').textContent='왼쪽 손 · '+(left?pose(hs[0]):'—');$('hr').textContent='오른쪽 손 · '+(left?'—':pose(hs[0]))}
+  else{$('hl').textContent='왼쪽 손 · —';$('hr').textContent='오른쪽 손 · —'}
+}
+setInterval(()=>$('holo').classList.toggle('on',Date.now()-lastHand<1500),200);
+
+async function start(){
+  KEY=$('key').value.trim()||localStorage.getItem('jk')||'';
+  if(!KEY){$('err').textContent='API 키를 입력해 주세요';return}
+  try{localStorage.setItem('jk',KEY)}catch(e){}
+  $('setup').remove();weather();
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});v.srcObject=s;await v.play()}
+  catch(e){addMsg('ai','카메라를 켤 수 없어요. 권한을 확인해 주세요. 음성과 키보드 대화는 가능해요.')}
+  $('hbox').style.aspectRatio=(v.videoWidth||4)+'/'+(v.videoHeight||3);
+  if(typeof Hands!=='undefined'&&v.srcObject){
+    const hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    hands.onResults(onHands);
+    const loop=async()=>{try{await hands.send({image:v})}catch(e){return}requestAnimationFrame(loop)};loop();
+  }
+  listening=true;startRec();addMsg('ai','준비됐어요. 말씀하세요. 큰 원을 누르면 듣기를 켜고 끌 수 있어요.');
+}
+try{const k=localStorage.getItem('jk');if(k)$('key').value=k}catch(e){}
+$('go').onclick=start;
+</script>
+</body>
+</html>
