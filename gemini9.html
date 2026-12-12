@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#04101a;--ink:#d3f6ff;--cy:#35e0ff;--dim:#1b5870;--card:#08202e;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden}
+#main{height:100%;display:grid;grid-template-columns:1fr 340px;gap:14px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+@media (max-aspect-ratio:1/1){#main{grid-template-columns:1fr;grid-template-rows:42% 1fr}}
+#orbWrap{border:1px solid var(--dim);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;position:relative;min-height:0}
+#orbWrap small{position:absolute;top:12px;left:18px;color:var(--cy);letter-spacing:.15em;font-size:12px}
+#orb{width:min(46vmin,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#9bf0ff,#1aa7cc 45%,#073548 80%);box-shadow:0 0 40px #35e0ff66,inset 0 0 40px #0008;transition:.3s}
+#orb.listen{animation:br 1.6s ease-in-out infinite}
+#orb.think{animation:spin 1.2s linear infinite;filter:hue-rotate(40deg)}
+#orb.speak{animation:br .5s ease-in-out infinite;filter:brightness(1.25)}
+@keyframes br{50%{transform:scale(1.07)}}
+@keyframes spin{50%{transform:scale(.94)}}
+#olab{font-size:15px;color:#8fc4d6}
+#side{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--dim);border-radius:16px;padding:12px 14px}
+#date{text-align:right}#date b{font-size:22px;font-weight:500;color:var(--cy)}#date div{font-size:13px;color:#8fc4d6}
+#chat{flex:1;overflow-y:auto;font-size:14px;line-height:1.5;min-height:0}
+.m{margin:0 0 8px}.m.me{color:#8fc4d6;text-align:right}
+#inrow{display:flex;gap:8px}
+#txt{flex:1;min-width:0;background:#02121c;border:1px solid var(--dim);border-radius:12px;color:var(--ink);padding:10px;font-size:16px;font-family:inherit}
+.btn{border:1px solid var(--cy);background:#0a2a3a;color:var(--ink);border-radius:12px;padding:0 14px;font-size:15px;font-family:inherit}
+#wx b{font-size:30px;font-weight:400;color:var(--cy)}#wx span{font-size:12px;color:#8fc4d6;margin-left:8px}
+#hrs{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;text-align:center;color:#8fc4d6}
+#holo{position:fixed;inset:0;z-index:10;background:#02080e;opacity:0;pointer-events:none;transition:opacity .35s;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#holo.on{opacity:1}
+#hbox{position:relative;height:100%;max-width:100%;aspect-ratio:4/3;transform-origin:center;}
+#hbox video,#hbox canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+#shot{position:absolute;left:14px;bottom:calc(84px + env(safe-area-inset-bottom));width:120px;border:2px solid var(--cy);border-radius:10px;box-shadow:0 0 14px var(--cy);z-index:2}
+.hp{position:absolute;top:calc(14px + env(safe-area-inset-top));padding:8px 14px;border:1px solid var(--cy);border-radius:12px;background:#02121cb0;font-size:13px;color:var(--cy)}
+#hl{left:14px}#hr{right:14px}#hz{top:auto;bottom:90px;left:50%;transform:translateX(-50%)}
+#hdesc{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:12px;background:#02121ccc;font-size:16px;text-align:center;min-height:44px}
+#setup{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
+#setup h1{margin:0;font-weight:300;letter-spacing:.3em;color:var(--cy)}
+#setup p{margin:0;max-width:30em;color:#8fc4d6;font-size:14px;line-height:1.6}
+#setup input{width:min(420px,90vw)}
+@media (prefers-reduced-motion:reduce){#orb{animation:none!important}}
+#obj{position:absolute;transform:translate(-50%,-50%);perspective:900px;pointer-events:none}
+#obj img{width:calc(var(--s)*1.5);display:block;border:2px solid var(--cy);border-radius:8px}
+#obj.grab{filter:drop-shadow(0 0 18px #35e0ff)}
+#cube{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d}
+.f{position:absolute;inset:0;background-size:cover;background-position:center;border:1px solid #35e0ff;backface-visibility:hidden}
+#cd{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:3;text-align:center;color:var(--cy);text-shadow:0 0 14px #000,0 0 20px var(--cy);pointer-events:none}
+#gal{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 14px 14px}
+#gal.on{display:flex}
+#galh{display:flex;justify-content:space-between;align-items:center;color:var(--cy)}
+#galg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;overflow:auto;padding-top:12px;align-content:start}
+.gi{border:1px solid var(--dim);border-radius:12px;background:var(--card);padding:6px;font-size:12px}
+.gi img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}
+.gi .row{display:flex;gap:6px;margin-top:6px}
+.gi .btn{flex:1;padding:8px 4px;font-size:13px;text-align:center;text-decoration:none;color:var(--ink)}
+#obj.cut img{border:none;border-radius:0;filter:drop-shadow(0 8px 16px #000b)}
+</style>
+</head>
+<body>
+<div id="main">
+  <div id="orbWrap"><small>J.A.R.V.I.S</small><div id="orb"></div><div id="olab">대기 중</div></div>
+  <div id="side">
+    <div class="card" id="date"><b id="d1">--</b><div id="d2">--</div></div>
+    <div class="card" id="chat"></div>
+    <div id="inrow"><input id="txt" placeholder="키보드로 물어보기" autocomplete="off"><button class="btn" id="gbtn">갤러리</button><button class="btn" id="eye" title="카메라로 보기">보기</button><button class="btn" id="send">전송</button></div>
+    <div class="card" id="wx"><b>--°C</b><span>날씨 불러오는 중</span><div id="hrs"></div></div>
+  </div>
+</div>
+<div id="holo">
+  <div id="hbox"><video id="v" playsinline muted></video><div id="obj" style="display:none"></div><canvas id="c"></canvas></div>
+  <div class="hp" id="hl">왼쪽 손 · —</div><div class="hp" id="hr">오른쪽 손 · —</div><div class="hp" id="hz">확대 ×1.0</div>
+  <div id="cd" style="display:none"></div>
+  <img id="shot" alt="" style="display:none">
+  <div id="hdesc">“홀로데스크 켜줘”라고 말하면 열려요. 열린 뒤 두 손으로 확대·축소해요</div>
+</div>
+<div id="gal"><div id="galh"><b>갤러리</b><button class="btn" id="galx" style="padding:8px 16px">닫기</button></div><div id="galg"></div></div>
+<div id="setup">
+  <h1>J.A.R.V.I.S</h1>
+  <p>Google Gemini API 키를 한 번 입력하면 이 기기에만 저장돼요. 카메라와 마이크도 허용해 주세요.</p>
+  <input id="key" class="btn" type="password" placeholder="AIza..." style="padding:14px;text-align:center">
+  <button class="btn" id="go" style="padding:14px 40px">시작하기</button>
+  <p id="err" style="color:#ffb347"></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id);
+const v=$('v'),cv=$('c'),x=cv.getContext('2d');
+const SYS='너는 아이언맨의 자비스 같은 한국어 음성 비서야. 대답은 1~3문장으로 짧고 자연스럽게, 마크다운 없이 말하듯이 해. 대답 끝에 더 필요한 게 없는지 되묻지 마. 이미지가 주어지면 사용자가 손에 든 사물이나 앞에 보이는 것을 쉽게 설명해줘.';
+let KEY='',hist=[],lastHand=0,zs=1,listening=false,speaking=false,rec=null,busy=false;
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const orb=m=>{$('orb').className=m||'';$('olab').textContent={listen:'듣는 중',think:'생각 중',speak:'말하는 중'}[m]||'대기 중'};
+
+function tick(){const n=new Date(),w='일월화수목금토'[n.getDay()];
+  $('d1').textContent=n.getFullYear()+'/'+(n.getMonth()+1)+'/'+n.getDate();
+  $('d2').textContent=w+'요일 '+n.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
+setInterval(tick,1000);tick();
+
+let forceUntil=0,manualZ=1,WX=null,askId=0,speakDeadline=0,busyAt=0;
+async function weather(){
+  const go=async(la,lo,note)=>{try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m&hourly=temperature_2m&timezone=auto&forecast_days=2`);
+    const j=await r.json();const t=j.current.time;let i=j.hourly.time.findIndex(s=>s>=t.slice(0,13));if(i<0)i=0;
+    WX={t:Math.round(j.current.temperature_2m),note,h:[1,2,3,4,5].map(k=>[j.hourly.time[i+k].slice(11,13),Math.round(j.hourly.temperature_2m[i+k])])};
+    $('wx').innerHTML=`<b>${WX.t}°C</b><span>${note}</span><div id="hrs">`+WX.h.map(a=>`<div>${a[0]}시<br>${a[1]}°</div>`).join('')+'</div>';
+  }catch(e){}};
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>go(p.coords.latitude,p.coords.longitude,'현재 위치'),()=>go(37.57,126.98,'서울 기준'),{timeout:6000});
+  else go(37.57,126.98,'서울 기준');
+}
+function addMsg(who,t){const d=document.createElement('div');d.className='m '+who;d.textContent=(who=='me'?'':'자비스: ')+t;const c=$('chat');c.appendChild(d);c.scrollTop=c.scrollHeight;if(who=='ai')$('hdesc').textContent=t;return d}
+function setAi(el,t){el.textContent='자비스: '+t;$('chat').scrollTop=1e6;$('hdesc').textContent=t}
+
+const sp={pending:0,done:true,id:0};
+function resumeMic(){speaking=false;orb(listening?'listen':'');if(listening)startRec()}
+function queueSpeak(t){
+  const id=sp.id;const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.1;
+  sp.pending++;speakDeadline=Math.max(speakDeadline,Date.now())+t.length*350+2500;
+  try{speechSynthesis.resume()}catch(e){}
+  if(!speaking){speaking=true;orb('speak');if(rec)try{rec.stop()}catch(e){}}
+  const end=()=>{if(id!==sp.id)return;sp.pending--;if(sp.pending<=0&&sp.done)resumeMic()};
+  u.onend=end;u.onerror=end;
+  try{speechSynthesis.speak(u)}catch(e){end()}
+}
+function stopSpeak(){sp.id++;sp.pending=0;sp.done=true;try{speechSynthesis.cancel()}catch(e){}}
+function speak(t){stopSpeak();queueSpeak(t)}
+function talk(t){addMsg('ai',t);speak(t)}
+
+function frame(){const o=document.createElement('canvas');o.width=640;o.height=480;o.getContext('2d').drawImage(v,0,0,640,480);return o.toDataURL('image/jpeg',.7).split(',')[1]}
+
+function ctx(){const n=new Date();let s='\n현재 시각: '+n.toLocaleString('ko-KR')+'.';
+  if(WX)s+=` 현재 기온 ${WX.t}도(${WX.note}), 앞으로 시간별 기온: `+WX.h.map(a=>a[0]+'시 '+a[1]+'도').join(', ')+'.';
+  return s}
+
+const FACE=['앞면','뒷면','왼쪽면','오른쪽면','윗면','아랫면'];
+let items=[],AC=null;
+const scan3={active:false,cancel:false};
+const O={it:null,x:0,y:0,tx:0,ty:0,rx:-20,ry:30,S:150,grab:null};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const DB={db:null,
+  open(){return new Promise(res=>{try{const r=indexedDB.open('jarvis',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>{DB.db=r.result;res()};r.onerror=()=>res()}catch(e){res()}})},
+  all(){return new Promise(res=>{if(!DB.db)return res([]);try{const q=DB.db.transaction('items').objectStore('items').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})},
+  put(it){try{DB.db&&DB.db.transaction('items','readwrite').objectStore('items').put(it)}catch(e){}},
+  del(id){try{DB.db&&DB.db.transaction('items','readwrite').objectStore('items').delete(id)}catch(e){}}};
+function beep(f,ms){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+ms/1000)}catch(e){}}
+function flash(){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#fff;opacity:.8;z-index:40;pointer-events:none;transition:opacity .4s';document.body.appendChild(d);requestAnimationFrame(()=>d.style.opacity=0);setTimeout(()=>d.remove(),500)}
+
+function renderGallery(){
+  $('galg').innerHTML=items.length?items.map(it=>`<div class="gi"><img src="${it.imgs[0]}" alt=""><div style="margin-top:4px">${it.type==='3d'?'🧊 ':'📷 '}${it.name}</div><div class="row"><button class="btn" data-a="show" data-id="${it.id}">보기</button>${it.type==='photo'?`<a class="btn" download="${it.name}.jpg" href="${it.imgs[0]}">저장</a>`:''}<button class="btn" data-a="del" data-id="${it.id}">삭제</button></div></div>`).join(''):'<p style="color:#8fc4d6">아직 스캔한 게 없어요. “스캔해” 또는 “3D 스캔해”라고 말해 보세요.</p>';
+}
+const openGallery=()=>{renderGallery();$('gal').classList.add('on')};
+const closeGallery=()=>$('gal').classList.remove('on');
+async function addItem(it){items.unshift(it);DB.put(it);renderGallery()}
+async function nameItem(it){
+  try{let t='';
+    await streamGen([{role:'user',parts:[{inline_data:{mime_type:'image/jpeg',data:it.imgs[0].split(',')[1]}},{text:'이 사진에서 가장 눈에 띄는 물건의 이름을 한국어 명사 1~3단어로만 답해. 다른 말은 쓰지 마.'}]}],c=>t+=c);
+    t=t.replace(/[^\w가-힣 ]/g,'').trim().slice(0,12);
+    if(t){it.base=t;it.name=t+(it.type==='3d'?' 3D':'');DB.put(it);renderGallery()}
+  }catch(e){}
+}
+
+function cubeHTML(imgs){const T=['','rotateY(180deg)','rotateY(-90deg)','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)'];
+  return '<div id="cube">'+imgs.map((u,i)=>`<div class="f" style="background-image:url(${u});transform:${T[i]} translateZ(calc(var(--s)/2))"></div>`).join('')+'</div>'}
+function placeObj(){const el=$('obj');el.style.left=O.x+'px';el.style.top=O.y+'px';
+  const c=$('cube');if(c)c.style.transform=`rotateX(${O.rx}deg) rotateY(${O.ry}deg)`;el.classList.toggle('grab',!!O.grab)}
+function showItem(it){
+  forceUntil=Infinity;O.it=it;O.grab=null;
+  const B=$('hbox'),W=B.clientWidth||800,H=B.clientHeight||600;
+  O.S=Math.min(W,H)*.3;O.x=O.tx=W/2;O.y=O.ty=H/2;
+  const el=$('obj');el.style.setProperty('--s',O.S+'px');el.style.display='block';el.classList.toggle('cut',!!it.cut);
+  if(it.type==='3d'){el.innerHTML=cubeHTML(it.imgs);O.rx=-20;O.ry=30}else el.innerHTML=`<img src="${it.imgs[0]}" alt="">`;
+  placeObj();
+}
+function hideObj(){O.it=null;O.grab=null;const el=$('obj');el.style.display='none';el.innerHTML=''}
+(function loop(){if(O.it){if(O.it.type==='3d'){if(!O.grab)O.ry+=.35}else{O.x+=(O.tx-O.x)*.4;O.y+=(O.ty-O.y)*.4}placeObj()}requestAnimationFrame(loop)})();
+
+const nameHit=s=>items.some(i=>i.base&&s.includes(i.base.replace(/\s+/g,'').toLowerCase()));
+function findItem(n){
+  const hit=items.filter(i=>i.base&&n.includes(i.base.replace(/\s+/g,'').toLowerCase()));
+  if(hit.length)return hit[0];
+  const want3d=/3d|3디|삼디|입체/.test(n),wantPhoto=/사진/.test(n)&&!want3d;
+  return items.find(i=>want3d?i.type==='3d':wantPhoto?i.type==='photo':true)||null}
+
+async function photoScan(){
+  const it={id:Date.now(),type:'photo',name:'사진 '+(items.filter(i=>i.type==='photo').length+1),imgs:['data:image/jpeg;base64,'+frame()],t:Date.now()};
+  flash();beep(1100,120);addItem(it);
+  $('shot').src=it.imgs[0];$('shot').style.display='block';
+  talk('스캔했어요. 갤러리에 저장했어요.');nameItem(it);
+}
+function setCd(label,n){const d=$('cd');d.innerHTML=`<div style="font-size:22px">${label}</div><div style="font-size:84px;line-height:1">${n}</div>`;d.style.display='block'}
+async function run3D(){
+  if(scan3.active)return;scan3.active=true;scan3.cancel=false;forceUntil=Infinity;hideObj();
+  talk('알겠습니다.');await sleep(1800);
+  const imgs=[];
+  for(let i=0;i<6&&!scan3.cancel;i++){
+    for(let n=5;n>=1&&!scan3.cancel;n--){setCd(`${i+1}/6 · ${FACE[i]}을 보여주세요`,n);await sleep(1000)}
+    if(scan3.cancel)break;
+    beep(1100,150);flash();imgs.push('data:image/jpeg;base64,'+frame());
+  }
+  $('cd').style.display='none';scan3.active=false;
+  if(scan3.cancel||imgs.length<6){talk('3D 스캔을 취소했어요');return}
+  beep(660,300);
+  const it={id:Date.now(),type:'3d',name:'3D '+(items.filter(i=>i.type==='3d').length+1),imgs,t:Date.now()};
+  await addItem(it);showItem(it);talk('3D 스캔이 끝났어요. 엄지와 검지로 집어서 돌려 보세요');nameItem(it);
+}
+
+let searching=false;
+const GEN_WORDS=/(사진|이미지|스캔한?\s?거|스캔한?\s?것|스캔|3d|3디|삼디|입체|그거|그것|아까|방금|최근|마지막|찍은\s?거|찍은\s?것|찍은)/gi;
+const termOf=t=>t.replace(/(찾아|가져와|가져다|불러와?|꺼내|띄워|보여)\s*(줘|주세요|봐)?\s*$/,'').replace(GEN_WORDS,'').replace(/\s*(을|를|좀|한번)\s*$/,'').trim();
+const CHAT=/^(없어|없어요|없습니다|응|네|예|아니|아니요|아냐|괜찮아|괜찮아요|됐어|됐어요|그래|그래요|알겠어|알겠어요|고마워|고마워요|감사|감사해요|감사합니다|좋아|좋아요|오케이|맞아|맞아요|잠깐|잠시만|음|어|끝|수고)/;
+const termLike=t=>{const q=t.trim();if(CHAT.test(q.replace(/\s+/g,'')))return false;return q.length>=2&&q.length<=14&&!/지워|삭제|치워|없애|숨겨|닫|꺼|켜|취소|멈춰|돌려|옮겨|움직|저장|열어|[?]|뭐|어때|언제|왜|어떻게|누구|얼마|몇|알려|설명|해줘|해봐|할까|인가/.test(q)&&!/(거야|이야|예요|이에요|어요|아요|네요|죠)$/.test(q)};
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+async function toDataURL(url){const b=await (await fetch(url)).blob();return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
+async function wikiImg(lang,q){
+  const u=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages&piprop=thumbnail&pithumbsize=640`;
+  const j=await (await fetch(u)).json();
+  const ps=Object.values((j.query&&j.query.pages)||{}).filter(p=>p.thumbnail).sort((a,b)=>a.index-b.index);
+  return ps.length?ps[0].thumbnail.source:null}
+async function resolveName(term){
+  let t='';
+  try{await streamGen([{role:'user',parts:[{text:`사용자가 음성으로 말한 대상: "${term}". 음성 인식 오류가 있을 수 있어. 가장 가능성 높은 실제 대상(음식, 동물, 물건 등)의 위키백과 제목을 JSON으로만 답해: {"ko":"한국어 위키백과 제목","en":"영어 위키백과 제목"}. 구체적인 대상이 아니라 대답이나 인사말(예: 없어, 응, 고마워)이면 ko와 en을 빈 문자열로 답해.`}]}],c=>t+=c,{plain:true,maxTok:200});
+    const j=JSON.parse(t.match(/\{[\s\S]*\}/)[0]);if(!j.ko&&!j.en)return {empty:true};return {ko:j.ko||term,en:j.en||term}}catch(e){return {ko:term,en:term}}}
+async function findImage(nm,raw){
+  for(const [l,q] of [['ko',nm.ko],['en',nm.en],['ko',raw],['en',raw]]){try{const u=await wikiImg(l,q);if(u)return u}catch(e){}}
+  return null}
+async function maskCut(img,label,mime,b64){
+  let t='';
+  await streamGen([{role:'user',parts:[{inline_data:{mime_type:mime,data:b64}},{text:`Give the segmentation mask for the main subject: ${label}. Output a JSON list with one entry containing the 2D bounding box in key "box_2d", the segmentation mask in key "mask", and the text label in key "label".`}]}],c=>t+=c,{plain:true,maxTok:8192});
+  const e=JSON.parse(t.match(/\[[\s\S]*\]/)[0])[0];
+  const W=img.naturalWidth,H=img.naturalHeight;
+  const [y0,x0,y1,x1]=e.box_2d.map((q,i)=>Math.round(q/1000*(i%2?W:H)));
+  const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0);
+  const mimg=await loadImg(e.mask.startsWith('data:')?e.mask:'data:image/png;base64,'+e.mask);
+  const mc=document.createElement('canvas');mc.width=bw;mc.height=bh;const mx=mc.getContext('2d');mx.drawImage(mimg,0,0,bw,bh);
+  const md=mx.getImageData(0,0,bw,bh).data;
+  const oc=document.createElement('canvas');oc.width=W;oc.height=H;const ox=oc.getContext('2d');ox.drawImage(img,0,0);
+  const id=ox.getImageData(0,0,W,H),d=id.data;
+  for(let i=3;i<d.length;i+=4)d[i]=0;
+  let cnt=0;
+  for(let yy=0;yy<bh;yy++)for(let xx=0;xx<bw;xx++){
+    const r=md[(yy*bw+xx)*4],a=r<64?0:r>192?255:(r-64)*2;
+    if(a&&y0+yy<H&&x0+xx<W){d[((y0+yy)*W+(x0+xx))*4+3]=a;cnt++}}
+  const f=cnt/(W*H);if(f<.03||f>.95)throw new Error('bad mask');
+  ox.putImageData(id,0,0);return oc}
+function edgeCut(img){
+  const W=img.naturalWidth,H=img.naturalHeight;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0);
+  const id=g.getImageData(0,0,W,H),d=id.data;let sr=0,sg=0,sb=0,n=0;
+  const edge=(x,y)=>{const p=(y*W+x)*4;sr+=d[p];sg+=d[p+1];sb+=d[p+2];n++};
+  for(let x=0;x<W;x++){edge(x,0);edge(x,H-1)}for(let y=0;y<H;y++){edge(0,y);edge(W-1,y)}
+  const R=sr/n,G=sg/n,B=sb/n,seen=new Uint8Array(W*H),q=[];
+  const push=(x,y)=>{const i=y*W+x;if(seen[i])return;const p=i*4;if(Math.hypot(d[p]-R,d[p+1]-G,d[p+2]-B)<50){seen[i]=1;q.push(i)}};
+  for(let x=0;x<W;x++){push(x,0);push(x,H-1)}for(let y=0;y<H;y++){push(0,y);push(W-1,y)}
+  while(q.length){const i=q.pop(),x=i%W,y=(i/W)|0;if(x>0)push(x-1,y);if(x<W-1)push(x+1,y);if(y>0)push(x,y-1);if(y<H-1)push(x,y+1)}
+  let rem=0;for(let i=0;i<seen.length;i++)if(seen[i]){d[i*4+3]=0;rem++}
+  const f=rem/seen.length;if(f<.08||f>.9)return null;
+  g.putImageData(id,0,0);return c}
+function cropAlpha(c){
+  const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=0,y1=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<=x0||y1<=y0)return c;
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o}
+async function cutout(dataUrl,label){
+  const img=await loadImg(dataUrl);
+  const mime=dataUrl.slice(5,dataUrl.indexOf(';')),b64=dataUrl.split(',')[1];
+  let c=null;
+  try{c=await maskCut(img,label,mime,b64)}catch(e){console.error(e)}
+  if(!c)try{c=edgeCut(img)}catch(e){console.error(e)}
+  if(!c)return {url:dataUrl,cut:false};
+  return {url:cropAlpha(c).toDataURL('image/png'),cut:true}}
+async function cutoutSearch(term){
+  if(searching)return;searching=true;if(Date.now()>=forceUntil)forceUntil=Infinity;
+  try{
+    setCd(`“${term}” 찾는 중`,'…');
+    const nm=await resolveName(term);
+    if(nm.empty){$('cd').style.display='none';searching=false;ask(term,false);return}
+    const url=await findImage(nm,term);if(!url)throw new Error('no image');
+    const du=await toDataURL(url);
+    setCd(`“${nm.ko||term}” 배경 지우는 중`,'…');
+    const r=await cutout(du,nm.en||term);
+    $('cd').style.display='none';
+    const name=nm.ko||term;
+    showItem({id:Date.now(),type:'photo',name,imgs:[r.url],t:Date.now(),cut:r.cut});
+    addMsg('ai',name+' 이미지 (출처: 위키백과)'+(r.cut?'':' · 배경은 못 지웠어요'));
+    talk(r.cut?`${name}, 가져왔어요`:`${name} 사진을 가져왔어요. 배경은 지우지 못했어요`);
+  }catch(e){console.error(e);$('cd').style.display='none';talk(`${term} 사진을 찾지 못했어요`)}
+  searching=false;
+}
+
+function local(t){
+  const n=t.replace(/\s+/g,'').toLowerCase();const nw=new Date();
+  const showHolo=()=>{if(forceUntil<Date.now())forceUntil=Infinity};
+  const R=[
+    [/갤러리.*(닫|꺼)/,()=>{closeGallery();talk('갤러리를 닫았어요')}],
+    [/갤러리/,()=>{openGallery();talk('갤러리를 열었어요')}],
+    [{test:s=>/가져와|가져다|불러|꺼내|띄워|찾아|보여줘|보여주세요/.test(s)&&(/사진|스캔|3d|3디|삼디|입체|그거|아까/.test(s)||nameHit(s)||Date.now()<forceUntil)},()=>{
+      const term=termOf(t);if(!nameHit(n)&&term){cutoutSearch(term);return}
+      const it=findItem(n);if(!it){talk('저장된 스캔이 없어요');return}
+      closeGallery();showItem(it);talk(it.type==='3d'?'3D 스캔을 가져왔어요. 엄지와 검지로 집어서 돌려 보세요':'가져왔어요. 엄지와 검지로 집어서 옮길 수 있어요')}],
+    [/삭제/,()=>{
+      const it=items.find(i=>i.base&&n.includes(i.base.replace(/\s+/g,'').toLowerCase()))||(O.it&&items.includes(O.it)?O.it:null);
+      if(!it){talk('삭제할 스캔을 못 찾았어요');return}
+      items=items.filter(i=>i!==it);DB.del(it.id);if(O.it===it)hideObj();renderGallery();talk(it.name+' 삭제했어요')}],
+    [/치워|없애|숨겨|지워/,()=>{hideObj();talk('치웠어요')}],
+    [/(3d|3디|삼디|쓰리디|입체).*(스캔|찍|촬영)|(스캔|촬영).*(3d|3디|삼디|입체)/,()=>{run3D()}],
+    [/스캔|사진찍|사진촬영|찍어/,()=>{photoScan()}],
+    [/(홀[로러]|호로).*(꺼|닫|끄)|닫아|종료|그만/,()=>{forceUntil=0;closeGallery();talk('닫았어요')}],
+    [/확대|크게|키워/,()=>{showHolo();manualZ=Math.min(2.4,manualZ+.4);talk('확대했어요')}],
+    [/축소|작게|줄여/,()=>{showHolo();manualZ=Math.max(.7,manualZ-.4);talk('축소했어요')}],
+    [/원래|기본크기|리셋/,()=>{manualZ=1;talk('원래 크기로 돌렸어요')}],
+    [/홀[로러]|호로데|카메라켜/,()=>{forceUntil=Infinity;talk('홀로데스크를 켰어요')}],
+    [/몇시|지금시간|현재시간/,()=>{const h=nw.getHours();talk(`지금은 ${h<12?'오전':'오후'} ${h%12||12}시 ${nw.getMinutes()}분이에요`)}],
+    [/며칠|날짜|무슨요일|오늘요일/,()=>talk(`오늘은 ${nw.getFullYear()}년 ${nw.getMonth()+1}월 ${nw.getDate()}일 ${'일월화수목금토'[nw.getDay()]}요일이에요`)],
+    [{test:s=>!!WX&&/날씨|기온|온도|춥|더워|추워|따뜻/.test(s)},()=>talk(`현재 ${WX.t}도예요. ${WX.h[0][0]}시에는 ${WX.h[0][1]}도, ${WX.h[4][0]}시에는 ${WX.h[4][1]}도로 예상돼요`)]
+  ];
+  for(const [re,fn] of R){if(re.test(n)){addMsg('me',t);fn();return true}}
+  return false}
+
+let okModel=null,cands=null;
+async function models(){
+  if(cands)return cands;cands=['gemini-flash-latest'];
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+KEY);const j=await r.json();
+    const f=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/.test(m.name)&&!/image|tts|live|audio|lite|embed|thinking|exp|preview/.test(m.name)).map(m=>m.name.replace('models/',''));
+    f.sort().reverse();cands=cands.concat(f.slice(0,4));}catch(e){}
+  return cands;
+}
+async function readSSE(r,on){
+  const rd=r.body.getReader(),dec=new TextDecoder();let b='';
+  for(;;){const {done,value}=await rd.read();if(done)break;b+=dec.decode(value,{stream:true});
+    let i;while((i=b.indexOf('\n'))>=0){const line=b.slice(0,i).trim();b=b.slice(i+1);
+      if(line.startsWith('data:')){try{const j=JSON.parse(line.slice(5));const ps=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+        if(ps)ps.forEach(p=>{if(p.text&&!p.thought)on(p.text)})}catch(e){}}}}
+}
+async function streamGen(contents,on,opt={}){
+  const list=okModel?[okModel]:await models();let err='';
+  for(const m of list){
+    for(const think of [true,false]){
+      const cfg={maxOutputTokens:opt.maxTok||600};if(think)cfg.thinkingConfig={thinkingBudget:0};
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${KEY}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(opt.plain?{contents,generationConfig:cfg}:{system_instruction:{parts:[{text:SYS+ctx()}]},contents,generationConfig:cfg})});
+      if(r.ok){okModel=m;await readSSE(r,on);return}
+      const j=await r.json().catch(()=>({}));err=(j.error&&j.error.message)||String(r.status);
+      if(r.status===429)throw new Error('무료 사용 한도에 걸렸어요. 잠시 후 다시 해보세요');
+      if(r.status===400&&think&&/think/i.test(err))continue;
+      if(r.status===400)throw new Error('키가 올바르지 않거나 요청이 잘못됐어요 ('+err.slice(0,60)+')');
+      break;
+    }
+  }
+  okModel=null;throw new Error(err.slice(0,80));
+}
+function lastBreak(s){for(let i=s.length-1;i>=0;i--){const c=s[i];if('!?。\n'.includes(c)||(c==='.'&&!/\d/.test(s[i-1]||'')))return i}return -1}
+
+async function ask(text,img){
+  if(busy)return;const my=++askId;busy=true;busyAt=Date.now();addMsg('me',text);orb('think');
+  stopSpeak();sp.done=false;
+  const el=addMsg('ai','…');let full='',buf='';
+  const contents=hist.slice(-10).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  const parts=[];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:(typeof img==='string'?img:frame())}});parts.push({text});
+  contents.push({role:'user',parts});
+  try{
+    await streamGen(contents,c=>{
+      if(my!==askId)throw new Error('cancel');
+      full+=c;buf+=c;setAi(el,full);
+      const i=lastBreak(buf);if(i>=0){queueSpeak(buf.slice(0,i+1));buf=buf.slice(i+1)}
+    });
+    if(my!==askId)return;
+    busy=false;
+    if(!full.trim()){full='잘 모르겠어요';buf=full}
+    setAi(el,full.trim());hist.push({role:'user',content:text},{role:'assistant',content:full.trim()});
+    sp.done=true;if(buf.trim())queueSpeak(buf);
+    if(sp.pending<=0)resumeMic();
+  }catch(e){
+    if(my!==askId)return;
+    busy=false;setAi(el,'오류: '+e.message);sp.done=true;if(sp.pending<=0)resumeMic();
+  }
+}
+const wantsEye=t=>/사물|물건|카메라|뭐가보|(이거|이것|이게|손에|앞에|들고).*(뭐|뭘|무엇|설명|알려|무슨)/.test(t.replace(/\s+/g,''));
+function handle(alts){
+  alts=[].concat(alts);
+  if(scan3.active){for(const t of alts){if(/취소|그만|멈춰|중지|스톱/.test(t.replace(/\s+/g,''))){addMsg('me',t);scan3.cancel=true;return}}return}
+  if(searching)return;
+  for(const t of alts){if(local(t))return}
+  const t=alts[0];
+  if(Date.now()<forceUntil&&termLike(t)){addMsg('me',t);cutoutSearch(t.trim());return}
+  const eye=wantsEye(t);if(eye&&forceUntil<Date.now()+15000)forceUntil=Date.now()+15000;
+  ask(t,eye);
+}
+
+function startRec(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){addMsg('ai','이 브라우저는 음성 인식을 지원하지 않아요. 키보드로 물어보세요.');return}
+  if(!rec){rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
+    rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i];if(!R.isFinal||speaking)continue;const alts=Array.from(R).map(a=>a.transcript.trim()).filter(Boolean);if(alts.length)handle(alts)}};
+    rec.onerror=e=>{if(e.error==='not-allowed'){listening=false;orb();addMsg('ai','마이크 권한을 허용해 주세요')}};
+    rec.onend=()=>{if(listening&&!speaking&&!busy)try{rec.start()}catch(e){}}}
+  try{rec.start()}catch(e){}
+  if(!speaking&&!busy)orb('listen');
+}
+$('orb').onclick=()=>{if(speaking||busy){askId++;stopSpeak();busy=false;resumeMic();return}listening=!listening;if(listening)startRec();else{try{rec.stop()}catch(e){}orb()}};
+$('send').onclick=()=>{const t=$('txt').value.trim();if(t){$('txt').value='';handle(t)}};
+$('txt').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+$('eye').onclick=()=>ask('지금 카메라에 보이는 것을 설명해줘.',true);
+
+function pose(h){const d=(a,b)=>Math.hypot(h[a].x-h[b].x,h[a].y-h[b].y);
+  const n=[[8,6],[12,10],[16,14],[20,18]].filter(([t,p])=>d(t,0)>d(p,0)*1.05).length;
+  if(n==0)return '주먹';
+  if(d(4,8)<d(0,9)*.3)return '핀치';
+  return n>=3?'펴짐':'일부'}
+const isPinch=h=>Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)<Math.hypot(h[0].x-h[9].x,h[0].y-h[9].y)*.35;
+
+const slots=[{},{}];
+function drawBox(b){
+  const [x0,y0,x1,y1]=b,L=Math.max(8,Math.min(30,(x1-x0)/3));
+  x.shadowBlur=0;x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();
+  [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(([px,py,dx,dy])=>{x.moveTo(px+dx*L,py);x.lineTo(px,py);x.lineTo(px,py+dy*L)});
+  x.stroke();x.strokeStyle='#35e0ff99';x.lineWidth=1;x.strokeRect(x0,y0,x1-x0,y1-y0);
+}
+function grabStep(hs){
+  if(!O.it){O.grab=null;return}
+  const B=$('hbox'),BW=B.clientWidth,BH=B.clientHeight,S=O.S;
+  const pts=hs.filter(isPinch).map(m=>[(1-(m[4].x+m[8].x)/2)*BW,((m[4].y+m[8].y)/2)*BH]);
+  if(O.grab){
+    let best=null,bd=1e9;pts.forEach(p=>{const d=Math.hypot(p[0]-O.grab.last[0],p[1]-O.grab.last[1]);if(d<bd){bd=d;best=p}});
+    if(best&&bd<S*1.2){O.grab.miss=0;
+      if(O.it.type==='3d'){O.ry+=(best[0]-O.grab.last[0])*.6;O.rx-=(best[1]-O.grab.last[1])*.6}
+      else{O.tx=best[0]+O.grab.off[0];O.ty=best[1]+O.grab.off[1]}
+      O.grab.last=best}
+    else if(++O.grab.miss>4)O.grab=null;
+  }else{
+    for(const p of pts){if(Math.hypot(p[0]-O.x,p[1]-O.y)<S*.9){O.grab={last:p,off:[O.x-p[0],O.y-p[1]],miss:0};break}}
+  }
+}
+let fpsN=0,fpsShow=0;
+setInterval(()=>{fpsShow=fpsN;fpsN=0;$('hz').textContent='확대 ×'+zs.toFixed(1)+' · 손추적 '+fpsShow+'fps'},1000);
+function onHands(r){try{onHandsInner(r);fpsN++}catch(e){console.error(e)}}
+function onHandsInner(r){
+  const w=v.videoWidth||640,h=v.videoHeight||480;cv.width=w;cv.height=h;x.clearRect(0,0,w,h);
+  const hs=(r.multiHandLandmarks||[]).slice().sort((a,b)=>(1-a[0].x)-(1-b[0].x));
+  const now=Date.now();
+  hs.forEach((m,k)=>{
+    const P=m.map(p=>[p.x*w,p.y*h]);
+    x.shadowBlur=0;x.lineWidth=2.5;x.strokeStyle='#35e0ff';x.beginPath();
+    BONES.forEach(([a,b])=>{x.moveTo(P[a][0],P[a][1]);x.lineTo(P[b][0],P[b][1])});x.stroke();
+    x.fillStyle='#35e0ff';x.beginPath();
+    P.forEach((p,i)=>{if(i>0&&i%4==0)return;x.moveTo(p[0]+3,p[1]);x.arc(p[0],p[1],3,0,7)});x.fill();
+    x.fillStyle='#fff';x.beginPath();
+    [4,8,12,16,20].forEach(i=>{x.moveTo(P[i][0]+5,P[i][1]);x.arc(P[i][0],P[i][1],5,0,7)});x.fill();
+    const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),pad=26;
+    const T=[Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)+pad,Math.max(...ys)+pad];
+    const cx=(T[0]+T[2])/2/w,cy=(T[1]+T[3])/2/h,S=slots[k];
+    if(!S.seen||now-S.seen>400){S.anchor=[cx,cy];S.since=now;S.locked=false;S.box=null}
+    S.seen=now;
+    if(!S.locked){
+      if(Math.hypot(cx-S.anchor[0],cy-S.anchor[1])>.04){S.anchor=[cx,cy];S.since=now}
+      else if(now-S.since>1500){S.locked=true;const mx=(T[0]+T[2])/2,my=(T[1]+T[3])/2;S.box=[mx-8,my-8,mx+8,my+8]}
+    }
+    if(S.locked){S.box=S.box.map((q,i)=>q+(T[i]-q)*.35);drawBox(S.box)}
+  });
+  slots.forEach((S,k)=>{if(k>=hs.length){S.seen=0;S.locked=false;S.box=null}});
+  grabStep(hs);
+
+  let z=manualZ;const pinching=hs.some(isPinch);
+  if(pinching)z=zs;
+  else if(hs.length==2){const d=Math.hypot(hs[0][9].x-hs[1][9].x,hs[0][9].y-hs[1][9].y);z=Math.min(2.4,Math.max(.7,.5+d*2.5))}
+  zs+=(z-zs)*.2;$('hbox').style.transform=`scale(${zs.toFixed(3)})`;$('hz').textContent='확대 ×'+zs.toFixed(1)+' · 손추적 '+fpsShow+'fps';
+  if(hs.length==2){$('hl').textContent='왼쪽 손 · '+pose(hs[0]);$('hr').textContent='오른쪽 손 · '+pose(hs[1])}
+  else if(hs.length==1){const left=(1-hs[0][0].x)<.5;$('hl').textContent='왼쪽 손 · '+(left?pose(hs[0]):'—');$('hr').textContent='오른쪽 손 · '+(left?'—':pose(hs[0]))}
+  else{$('hl').textContent='왼쪽 손 · —';$('hr').textContent='오른쪽 손 · —'}
+}
+setInterval(()=>{const on=Date.now()<forceUntil;$('holo').classList.toggle('on',on);if(!on){$('shot').style.display='none';if(O.it)hideObj()}},200);
+
+async function start(){
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  KEY=$('key').value.trim()||localStorage.getItem('jk')||'';
+  if(!KEY){$('err').textContent='API 키를 입력해 주세요';return}
+  try{localStorage.setItem('jk',KEY)}catch(e){}
+  $('setup').remove();weather();
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});v.srcObject=s;await v.play()}
+  catch(e){addMsg('ai','카메라를 켤 수 없어요. 권한을 확인해 주세요. 음성과 키보드 대화는 가능해요.')}
+  $('hbox').style.aspectRatio=(v.videoWidth||4)+'/'+(v.videoHeight||3);
+  if(typeof Hands!=='undefined'&&v.srcObject){
+    const hands=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    hands.onResults(onHands);hands.initialize().catch(()=>{});
+    const loop=async()=>{try{if(Date.now()<forceUntil)await hands.send({image:v})}catch(e){console.error(e);await sleep(300)}requestAnimationFrame(loop)};loop();
+  }
+  listening=true;startRec();addMsg('ai','준비됐어요. “스캔해”, “3D 스캔해”, “홀로데스크 켜줘”, “닫아”라고 말해 보세요. 큰 원을 누르면 말을 멈춰요.');
+}
+setInterval(()=>{
+  if(speaking&&sp.done&&Date.now()>speakDeadline){sp.id++;sp.pending=0;try{speechSynthesis.cancel()}catch(e){}resumeMic()}
+  if(busy&&Date.now()-busyAt>30000){askId++;busy=false;stopSpeak();resumeMic()}
+},1000);
+try{const k=localStorage.getItem('jk');if(k)$('key').value=k}catch(e){}
+$('go').onclick=start;
+$('gbtn').onclick=openGallery;$('galx').onclick=closeGallery;
+$('galg').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const it=items.find(i=>String(i.id)===b.dataset.id);if(!it)return;
+  if(b.dataset.a==='show'){closeGallery();showItem(it)}
+  else if(b.dataset.a==='del'){items=items.filter(i=>i!==it);DB.del(it.id);if(O.it===it)hideObj();renderGallery()}};
+DB.open().then(()=>DB.all()).then(a=>{items=a.sort((p,q)=>q.t-p.t);renderGallery()});
+</script>
+</body>
+</html>
